@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.0.0-beta.4]
+
 ### Changed
 
 - Simplified DDP Playground into a single workspace focused on composing methods

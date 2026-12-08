@@ -1,5 +1,5 @@
 ---
-status: validating
+status: verified
 project: meteor-devtools-evolved
 project-root: /Users/leonardo/Repositories/meteor-devtools-evolved
 created: 2026-12-08
@@ -12,6 +12,8 @@ supersedes:
 implementation:
   commits:
     - ca100c4
+    - dc2ba13
+    - 81c12d7
   pull-request:
 ---
 
@@ -118,4 +120,10 @@ Local verification passed on 2026-12-08:
 | `corepack yarn audit && corepack yarn audit:all`              | Passed (`No audit suggestions`)                                                                                                    |
 | Release archives (`wxt zip`) vs `v2.0.0-beta.3`               | Chrome `1,367,181` B (from `1,957,406` B), Firefox `1,367,279` B (from `1,957,504` B), Sources `248,251` B (from `864,478` B)      |
 
-Not run locally: `yarn test:e2e` (Meteor 3.5) and `yarn test:e2e:meteor2` (Meteor 2.16) require the `meteor` CLI, which is not installed in this local environment; CI will execute both suites upon push.
+GitHub Actions CI verification passed on 2026-12-08 for `81c12d7` ([run `48135544369`](https://github.com/leonardoventurini/meteor-devtools-evolved/actions/runs/48135544369)):
+
+| CI Job                              | Result                       |
+| ----------------------------------- | ---------------------------- |
+| `Verify & Audit`                    | Passed (`success`, `51s`)    |
+| `devapp-3.5 Extension Integration`  | Passed (`success`, `3m12s`)  |
+| `devapp-2.16 Extension Integration` | Passed (`success`, `16m20s`) |
