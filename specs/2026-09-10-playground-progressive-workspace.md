@@ -1,5 +1,7 @@
 # Playground progressive workspace
 
+> **Superseded by** [Feature Simplification and Lean DDP Playground](2026-12-08-feature-simplification-and-lean-playground.md).
+
 ## Problem and evidence
 
 The Playground preserves important DDP safety and evidence semantics, but it

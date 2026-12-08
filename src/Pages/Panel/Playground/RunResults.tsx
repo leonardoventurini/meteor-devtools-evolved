@@ -1,7 +1,5 @@
 import React from 'react'
 import { observer } from 'mobx-react-lite'
-import { toJS } from 'mobx'
-import { evaluateExpectation } from '@/Playground/Evidence'
 import type { PlaygroundStore } from '@/Stores/Panel/PlaygroundStore'
 import { EvidenceJSON } from './EvidenceJSON'
 import styles from './Playground.module.css'
@@ -9,19 +7,6 @@ import resultsStyles from './RunResults.module.css'
 
 export const RunResults = observer(({ store }: { store: PlaygroundStore }) => {
   const run = store.selectedRun
-  let expectations: unknown
-
-  try {
-    expectations =
-      run &&
-      store.expectations.map(expectation => ({
-        expectation,
-        ...evaluateExpectation(toJS(run.evidence), expectation),
-      }))
-  } catch (error) {
-    expectations =
-      error instanceof Error ? error.message : 'Invalid expectations.'
-  }
 
   return (
     <section
@@ -41,8 +26,7 @@ export const RunResults = observer(({ store }: { store: PlaygroundStore }) => {
           {store.runs.map(item => (
             <option key={item.request.requestId} value={item.request.requestId}>
               {new Date(item.startedAt).toLocaleTimeString()} ·{' '}
-              {item.request.operation.name} · {item.phase} ·{' '}
-              {item.request.sessionLabel}
+              {item.request.operation.name} · {item.phase}
             </option>
           ))}
         </select>
@@ -57,8 +41,7 @@ export const RunResults = observer(({ store }: { store: PlaygroundStore }) => {
             <span>{Math.max(0, run.updatedAt - run.startedAt)} ms elapsed</span>
           </div>
           <p className={styles.muted}>
-            Session: {run.request.sessionLabel} · observed authentication:{' '}
-            {run.authentication.state}
+            Observed authentication: {run.authentication.state}
           </p>
           {run.method && (
             <p className={styles.muted}>
@@ -88,11 +71,10 @@ export const RunResults = observer(({ store }: { store: PlaygroundStore }) => {
           )}
           {run.request.operation.kind === 'subscription' && (
             <p className={styles.notice}>
-              {run.request.mode === 'application'
-                ? 'Shared connection changes may include data from application subscriptions. They cannot establish which publication returned a document.'
-                : 'This connection isolates the probe from application subscriptions. Unnamed ambient publications can still contribute data.'}{' '}
-              Baseline: {run.evidence.documentBaseline}. Capture boundary:{' '}
-              {run.evidence.boundary ?? 'live'}.
+              Shared connection changes may include data from application
+              subscriptions. They cannot establish which publication returned a
+              document. Baseline: {run.evidence.documentBaseline}. Capture
+              boundary: {run.evidence.boundary ?? 'live'}.
             </p>
           )}
           <div className={resultsStyles.response}>
@@ -116,18 +98,6 @@ export const RunResults = observer(({ store }: { store: PlaygroundStore }) => {
                 onClick={() => store.snapshot(run.request.requestId)}
               >
                 Capture current documents
-              </button>
-            )}
-            <button onClick={() => void store.attempt(store.previewSnapshot)}>
-              Review snapshot to save
-            </button>
-            {run.readiness && (
-              <button
-                onClick={() =>
-                  void store.attempt(() => store.previewSnapshot('readiness'))
-                }
-              >
-                Review readiness snapshot to save
               </button>
             )}
           </div>
@@ -168,13 +138,8 @@ export const RunResults = observer(({ store }: { store: PlaygroundStore }) => {
                 <EvidenceJSON value={run.baseline} />
               </details>
             )}
-            <details>
-              <summary>Declarative expectation results</summary>
-              <EvidenceJSON value={expectations} />
-            </details>
             <p className={styles.muted}>
               History is local to this panel and bounded to 100 runs / 20 MiB.
-              Save an immutable snapshot to retain evidence across sessions.
             </p>
           </details>
         </>

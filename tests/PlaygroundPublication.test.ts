@@ -7,7 +7,6 @@ import { getFrameProvenance } from '../src/Injectors/Playground/CaptureProvenanc
 import type { StreamCallback } from '../src/Injectors/Playground/StreamObserver'
 
 const setup = (
-  mode: 'shared' | 'isolated' = 'shared',
   synchronousReady = false,
   waitMs = 10_000,
   synchronousChanges = false,
@@ -15,7 +14,6 @@ const setup = (
   const signals: PublicationSignal[] = []
   const stop = vi.fn()
   const appStop = vi.fn()
-  const disposeConnection = vi.fn()
   let reactive = true
   const callbacks: Record<string, StreamCallback[]> = {
     message: [],
@@ -63,10 +61,7 @@ const setup = (
     connection,
     operation: { kind: 'subscription', name: 'items', parameters: [] },
     codec: { decode: value => value, encode: value => value as null },
-    mode,
     waitMs,
-    ...(mode === 'isolated' ? { baseline: {} } : {}),
-    disposeConnection,
     nonreactive: action => {
       nonreactive(() => {})
       reactive = false
@@ -86,7 +81,6 @@ const setup = (
     appStop,
     callbacks,
     nonreactive,
-    disposeConnection,
     stream,
   }
 }
@@ -118,7 +112,7 @@ describe('publication observation', () => {
   })
   it('processes synchronous readiness after dispatch without arming readiness timeout', () => {
     vi.useFakeTimers()
-    const fixture = setup('shared', true)
+    const fixture = setup(true)
     expect(fixture.signals.slice(0, 2).map(signal => signal.kind)).toEqual([
       'dispatch',
       'ready',
@@ -129,7 +123,7 @@ describe('publication observation', () => {
   })
   it('accepts a remaining timeout below the user configuration minimum', () => {
     vi.useFakeTimers()
-    const fixture = setup('isolated', false, 20)
+    const fixture = setup(false, 20)
     vi.advanceTimersByTime(20)
     expect(fixture.signals).toContainEqual(
       expect.objectContaining({ kind: 'stopped', reason: 'timeout' }),
@@ -159,8 +153,8 @@ describe('publication observation', () => {
       expect.objectContaining({ kind: 'stopped', reason: 'timeout' }),
     )
   })
-  it('captures server errors and disposes an isolated connection exactly once', () => {
-    const fixture = setup('isolated')
+  it('captures server errors and stops idempotently', () => {
+    const fixture = setup()
     fixture.receive({
       msg: 'nosub',
       id: 'owned',
@@ -172,15 +166,15 @@ describe('publication observation', () => {
     })
     expect(fixture.handle.snapshot().outcome).toBe('error')
     fixture.handle.stopObserving()
-    expect(fixture.disposeConnection).toHaveBeenCalledOnce()
+    expect(fixture.stop).toHaveBeenCalledOnce()
   })
-  it('counts the live budget from dispatch and includes ambient baseline caveat', () => {
+  it('counts the live budget from dispatch and includes shared-connection caveat', () => {
     vi.useFakeTimers()
-    const fixture = setup('isolated')
+    const fixture = setup()
     expect(fixture.signals[0]).toEqual(
       expect.objectContaining({
         kind: 'dispatch',
-        caveat: expect.stringContaining('Ambient'),
+        caveat: expect.stringContaining('Application subscriptions'),
       }),
     )
     vi.advanceTimersByTime(9000)
@@ -189,7 +183,7 @@ describe('publication observation', () => {
     expect(fixture.signals).toContainEqual(
       expect.objectContaining({ kind: 'stopped', reason: 'budget' }),
     )
-    expect(fixture.disposeConnection).toHaveBeenCalledOnce()
+    expect(fixture.stop).toHaveBeenCalledOnce()
   })
   it('stops truncated probes without another subscription attempt', () => {
     const fixture = setup()
@@ -245,7 +239,6 @@ it('never stops an application handle returned by an unsupported shared subscrib
     },
     operation: { kind: 'subscription', name: 'items', parameters: [] },
     codec: { decode: value => value, encode: () => null },
-    mode: 'shared',
     nonreactive: action => action(),
     emit: signal => signals.push(signal),
   })
@@ -256,7 +249,7 @@ it('never stops an application handle returned by an unsupported shared subscrib
 })
 
 it('retains readiness boundary when synchronous changes follow ready before subscribe returns', () => {
-  const fixture = setup('isolated', true, 10_000, true)
+  const fixture = setup(true, 10_000, true)
   const ready = fixture.signals.find(signal => signal.kind === 'ready')
   expect(ready?.kind === 'ready' && ready.evidence.data.documents).toEqual({
     items: { one: { value: 1 } },
@@ -268,7 +261,7 @@ it('retains readiness boundary when synchronous changes follow ready before subs
 })
 
 it('publishes incomplete evidence immediately after an unsupported document-affecting frame', () => {
-  const fixture = setup('isolated')
+  const fixture = setup()
   fixture.receive({ msg: 'ready', subs: ['owned'] })
   fixture.receive({ msg: 'unknown-document-extension' })
   const last = fixture.signals.at(-1)
@@ -333,7 +326,6 @@ it.each([false, true])(
       connection,
       operation: { kind: 'subscription', name: 'items', parameters: [] },
       codec: { decode: value => value, encode: () => null },
-      mode: 'shared',
       nonreactive: action => action(),
       emit: signal => signals.push(signal),
     })
@@ -380,7 +372,6 @@ it('keeps effective publication arguments immutable when a custom decoder mutate
       subscribe,
     },
     operation: request,
-    mode: 'shared',
     nonreactive: action => action(),
     codec: {
       decode: value => {

@@ -63,25 +63,17 @@ The DDP inspection is ephemeral, but you can save as many DDP messages you want 
 Use **Edit in DDP Playground** on a captured call or **Probe in Playground** on a
 subscription, or enter a method/publication name and encoded EJSON parameter
 array directly. Opening a draft is passive. Select a live connection and press
-Run to invoke it; older bookmarks and imported cases require an explicit target.
+**Run method** or **Start publication probe** to invoke it; older bookmarks
+require an explicit target.
 
-**Run** keeps the ordinary request and response workflow primary. Observed
-endpoint browsing and **Advanced testing** progressively reveal execution
-contexts, guided expectations, and parameter matrices. **History** groups
-reusable cases, immutable snapshots, structured comparison, and reviewed
-import/export without changing their separate record types.
-
-Application-connection calls and shared publication probes use the current app
-session. Isolated connections support anonymous execution and explicit reuse of
-a compatible Accounts session. Stopping observation cannot cancel or undo work
-already handed to Meteor. Start with the [quick
+The single workspace pairs the request editor with live run results and an
+in-memory run history selector, with observed endpoint examples collapsible
+below. Calls and shared publication probes run on the selected application
+connection using the inspected app's current session, and stopping observation
+cannot cancel or undo work already handed to Meteor. Start with the [quick
 start](docs/ddp-playground.md#quick-start), follow the [task
 recipes](docs/ddp-playground.md#common-recipes), and review the [safety
-guide](docs/ddp-playground.md#safety-and-evidence). The [file
-format](docs/ddp-playground-format.md) documents the stable saved-data contract.
-
-For a short walkthrough using the local Meteor 3 fixture, follow the
-[five-minute replay and access-control demo](docs/ddp-playground-demo.md).
+guide](docs/ddp-playground.md#safety-and-evidence).
 
 ### Minimongo
 
@@ -106,14 +98,11 @@ Read the full [privacy policy](PRIVACY.md) for how inspected application data is
 handled and how local records can be removed.
 
 The extension does not collect or send analytics. Bookmarks remain in your
-browser's local IndexedDB storage. Playground cases and snapshots use a separate
-local database. The DDP startup-history preference uses the extension's local
-settings storage and is not transmitted. Playground runs send explicit requests
-to the selected application's server. Internal session-reuse credentials stay in
-the inspected page and bypass ordinary capture and persistence; manually entered
-payloads can contain secrets and remain visible in ephemeral inspection history.
-Review redaction before saving or exporting. External links open only when you
-choose them.
+browser's local IndexedDB storage. The DDP startup-history preference uses the
+extension's local settings storage and is not transmitted. Playground runs
+execute in memory and send explicit requests only to the selected application's
+server; manually entered payloads can contain secrets and remain visible in
+ephemeral inspection history. External links open only when you choose them.
 
 ## Install
 

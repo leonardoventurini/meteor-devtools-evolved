@@ -2,7 +2,6 @@ import type { RunCommand } from '../../src/Playground/Commands'
 import type { RunRecord } from '../../src/Playground/RunRecord'
 import { expect, test } from './fixtures'
 
-const SECTIONS = ['Run', 'History'] as const
 const PAGE_EPOCH = 'playground-layout'
 
 interface PlaygroundHost {
@@ -91,10 +90,9 @@ test.beforeEach(async ({ page, extensionId }) => {
     .selectOption('default')
 })
 
-test('presents two focused surfaces and progressively discloses tools', async ({
+test('presents a lean single workspace with collapsible observed endpoints', async ({
   page,
-}, testInfo) => {
-  const tabs = page.getByRole('tablist', { name: 'Playground sections' })
+}) => {
   const name = page.getByRole('combobox', {
     name: 'Method or publication name',
     exact: true,
@@ -104,158 +102,25 @@ test('presents two focused surfaces and progressively discloses tools', async ({
     exact: true,
   })
 
-  await expect(tabs.getByRole('tab')).toHaveText([...SECTIONS])
   await expect(
     page.getByRole('link', { name: 'Open Playground guide', exact: true }),
   ).toHaveAttribute('href', /docs\/ddp-playground\.md#quick-start$/)
   await expect(
-    page.getByRole('tabpanel', { name: 'Run', exact: true }),
+    page.getByText('Application connection · current session', { exact: true }),
   ).toBeVisible()
   await expect(
-    page.getByRole('combobox', { name: 'Execution mode', exact: true }),
+    page.getByRole('button', { name: 'Edit example 1', exact: false }),
   ).toBeHidden()
   await expect(
-    page.getByRole('button', { name: 'Add expectation', exact: true }),
-  ).toBeHidden()
-  await expect(
-    page.getByRole('heading', { name: 'Parameter matrix', exact: true }),
-  ).toBeHidden()
+    page.getByRole('tablist', { name: 'Playground sections' }),
+  ).toHaveCount(0)
+
   await name.fill('demo.draft')
   await parameters.fill('[{"draft":true}]')
-  await page.getByText('Advanced testing', { exact: true }).click()
-  await page
-    .getByRole('textbox', { name: 'Session label', exact: true })
-    .fill('Draft account')
-  await page
-    .getByRole('button', { name: 'Add expectation', exact: true })
-    .click()
-  await page
-    .getByRole('combobox', { name: 'Expectation 1 kind', exact: true })
-    .selectOption('equals')
-  await page
-    .getByRole('textbox', {
-      name: 'Expectation 1 evidence JSON Pointer',
-      exact: true,
-    })
-    .fill('/result/message')
-  await page
-    .getByRole('textbox', {
-      name: 'Expectation 1 expected value (encoded EJSON)',
-      exact: true,
-    })
-    .fill('"expected"')
-  await page.getByRole('heading', { name: 'Parameter matrix' }).click()
-  await page.getByRole('button', { name: 'Edit raw JSON', exact: true }).click()
-  await expect(
-    page.getByRole('textbox', {
-      name: 'Declarative expectations (JSON array)',
-      exact: true,
-    }),
-  ).toContainText('/result/message')
-  await tabs.getByRole('tab', { name: 'Run', exact: true }).focus()
-  await page.keyboard.press('ArrowRight')
-  await expect(
-    tabs.getByRole('tab', { name: 'History', exact: true }),
-  ).toBeFocused()
-  await expect(
-    page.getByRole('tabpanel', { name: 'History', exact: true }),
-  ).toBeVisible()
-  await page.keyboard.press('End')
-  await expect(
-    tabs.getByRole('tab', { name: 'History', exact: true }),
-  ).toBeFocused()
-  await page.keyboard.press('ArrowRight')
-  await expect(
-    tabs.getByRole('tab', { name: 'Run', exact: true }),
-  ).toBeFocused()
-  await page.keyboard.press('ArrowLeft')
-  await expect(
-    tabs.getByRole('tab', { name: 'History', exact: true }),
-  ).toBeFocused()
-  await page.keyboard.press('Home')
-  await expect(name).toHaveValue('demo.draft')
-  await expect(parameters).toHaveValue('[{"draft":true}]')
-  await expect(
-    page.getByRole('textbox', { name: 'Session label', exact: true }),
-  ).toBeVisible()
-  await expect(
-    page.getByRole('textbox', { name: 'Session label', exact: true }),
-  ).toHaveValue('Draft account')
-  await page
-    .getByRole('button', { name: 'Add parameter change', exact: true })
-    .click()
-  await page
-    .getByRole('textbox', {
-      name: 'Parameter change 1 JSON Pointer',
-      exact: true,
-    })
-    .fill('/0/draft')
-  await page.getByRole('button', { name: 'Add candidate', exact: true }).click()
-  await page
-    .getByRole('combobox', { name: 'Candidate 2', exact: true })
-    .selectOption('null')
-  await page.screenshot({
-    path: testInfo.outputPath('playground-guided-builders.png'),
-    fullPage: true,
-  })
-  await page
-    .getByRole('button', { name: 'Edit raw matrix JSON', exact: true })
-    .click()
-  await expect(
-    page.getByRole('textbox', {
-      name: 'Matrix definition (JSON)',
-      exact: true,
-    }),
-  ).toContainText('/0/draft')
-  await page
-    .getByRole('button', { name: 'Use guided matrix builder', exact: true })
-    .click()
-  await page
-    .getByRole('button', { name: 'Preview variants', exact: true })
-    .click()
-  await expect(
-    page.getByRole('button', { name: 'Start reviewed matrix', exact: true }),
-  ).toBeVisible()
-  await page.getByRole('button', { name: 'Add candidate', exact: true }).click()
-  await expect(
-    page.getByRole('button', { name: 'Start reviewed matrix', exact: true }),
-  ).toBeDisabled()
-  await expect
-    .poll(() =>
-      page.evaluate(() => (globalThis as unknown as PlaygroundHost).pendingRun),
-    )
-    .toBeUndefined()
-  await page
-    .getByRole('button', { name: 'Edit raw matrix JSON', exact: true })
-    .click()
-  await page
-    .getByRole('textbox', { name: 'Matrix definition (JSON)', exact: true })
-    .fill('{"includeBaseline":true,"changes":[]}')
-  await page
-    .getByRole('checkbox', {
-      name: 'Continue after server error or failed expectation',
-    })
-    .check()
-  await tabs.getByRole('tab', { name: 'History', exact: true }).click()
-  await tabs.getByRole('tab', { name: 'Run', exact: true }).click()
-  await expect(
-    page.getByRole('textbox', {
-      name: 'Matrix definition (JSON)',
-      exact: true,
-    }),
-  ).toHaveValue('{"includeBaseline":true,"changes":[]}')
-  await expect(
-    page.getByRole('checkbox', {
-      name: 'Continue after server error or failed expectation',
-    }),
-  ).toBeChecked()
   await page.getByText('Browse observed endpoints', { exact: true }).click()
   await page
     .getByRole('button', { name: 'Edit example 1', exact: false })
     .click()
-  await expect(
-    tabs.getByRole('tab', { name: 'Run', exact: true }),
-  ).toHaveAttribute('aria-selected', 'true')
   await expect(name).toHaveValue('demo.echo')
   await expect
     .poll(async () => JSON.parse(await parameters.inputValue()))
@@ -299,7 +164,7 @@ for (const width of [1440, 800, 600]) {
 }
 
 for (const outcome of ['success', 'error'] as const) {
-  test(`shows ${outcome} responses and warnings without background updates changing tabs`, async ({
+  test(`shows ${outcome} responses and warnings in the results pane`, async ({
     page,
   }, testInfo) => {
     await page
@@ -309,7 +174,6 @@ for (const outcome of ['success', 'error'] as const) {
       })
       .fill('demo.echo')
     await page.getByRole('button', { name: 'Run method', exact: true }).click()
-    await page.getByRole('tab', { name: 'History', exact: true }).click()
     await page.evaluate(outcome => {
       const host = globalThis as unknown as PlaygroundHost
       const request = host.pendingRun
@@ -355,10 +219,6 @@ for (const outcome of ['success', 'error'] as const) {
         data: { kind: 'run', record },
       })
     }, outcome)
-    await expect(
-      page.getByRole('tab', { name: 'History', exact: true }),
-    ).toHaveAttribute('aria-selected', 'true')
-    await page.getByRole('tab', { name: 'Run', exact: true }).click()
     const results = page.getByRole('region', {
       name: 'Runs and results',
       exact: true,

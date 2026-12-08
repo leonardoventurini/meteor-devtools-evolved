@@ -1,5 +1,10 @@
 # DDP Playground verification and handoff
 
+> Historical evidence: this report documents earlier full-harness releases and
+> is retained for the superseded `2026-09-05` and `2026-09-10` Playground specs.
+> On 2026-12-08, the testing harness and isolated/authenticated Playground
+> connections were retired under [the feature simplification spec](../specs/2026-12-08-feature-simplification-and-lean-playground.md).
+
 Originally verified on 2026-09-05 for `meteor-devtools-evolved`. The progressive
 workspace polish was verified on 2026-09-10. Automated browser tests run
 **headlessly** unless a check explicitly says otherwise.
@@ -120,7 +125,8 @@ for testing every lifecycle ordering or resource boundary.
 
 1. Read the [specification](../specs/2026-09-05-ddp-playground.md) and
    [decision](../decisions/2026-09-05-ddp-playground.md), then the
-   [usage guide](ddp-playground.md) and [format reference](ddp-playground-format.md).
+   [usage guide](ddp-playground.md) (the format reference was removed on
+   2026-12-08 when saved cases and snapshots were retired).
 2. Review contracts and pure logic in `src/Playground/`: encoded values, commands,
    lifecycle, evidence, matrices, records, catalog, and limits.
 3. Review `src/Injectors/Playground/` for native preflight, ownership, queued

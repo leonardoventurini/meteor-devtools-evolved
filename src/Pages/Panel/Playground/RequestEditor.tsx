@@ -15,7 +15,7 @@ export const RequestEditor = observer(
     <section>
       <div className={styles.editorHeader}>
         <h2>Request editor</h2>
-        <button onClick={store.newDraft}>New request / case</button>
+        <button onClick={store.newDraft}>New request</button>
       </div>
       <p role='status'>
         {store.sessionReady
@@ -75,44 +75,26 @@ export const RequestEditor = observer(
           }
         />
       </label>
-      {store.unresolvedRequestMasks.length > 0 && (
-        <div className={styles.notice}>
-          <strong>Masked request fields require replacement review</strong>
-          <p>
-            Restore each missing field in the parameters editor. Null entries
-            are redaction placeholders unless you explicitly intend to submit
-            null. Editing another field or selecting a target does not resolve
-            these masks.
-          </p>
-          <ul>
-            {store.unresolvedRequestMasks.map(path => (
-              <li key={path}>{path}</li>
-            ))}
-          </ul>
-          <button onClick={() => void store.attempt(store.resolveRequestMasks)}>
-            Use reviewed replacements (including intentional null values)
-          </button>
-        </div>
-      )}
-      <p className={styles.muted}>
-        {store.mode === 'application'
-          ? 'Application connection · current session'
-          : `Isolated connection · ${store.isolatedAuthentication === 'reuse' ? 'explicit session reuse' : 'anonymous'}`}
-        {' · '}
-        {store.sessionLabel}
-      </p>
+      <label>
+        Local wait timeout (ms)
+        <input
+          type='number'
+          min={1000}
+          max={60_000}
+          value={store.waitMs}
+          onChange={event =>
+            store.setField('waitMs', Number(event.target.value))
+          }
+        />
+      </label>
+      <p className={styles.muted}>Application connection · current session</p>
       <div className={styles.actions}>
         <button
           className={styles.primary}
-          disabled={
-            !store.sessionReady || !store.targetConfirmed || store.matrixRunning
-          }
+          disabled={!store.sessionReady || !store.targetConfirmed}
           onClick={() => void store.attempt(store.run)}
         >
           {store.kind === 'method' ? 'Run method' : 'Start publication probe'}
-        </button>
-        <button onClick={() => void store.attempt(store.saveCase)}>
-          Review case to save
         </button>
       </div>
       <p className={styles.muted}>

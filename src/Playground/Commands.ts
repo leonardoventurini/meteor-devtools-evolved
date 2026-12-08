@@ -9,9 +9,10 @@ export interface Operation {
   parameters: EncodedValue[]
 }
 
-export type ExecutionContext =
-  | { mode: 'application'; authentication: 'current' }
-  | { mode: 'isolated'; authentication: 'anonymous' | 'reuse' }
+export interface ExecutionContext {
+  mode: 'application'
+  authentication: 'current'
+}
 
 export interface SessionIdentity {
   version: typeof PLAYGROUND_PROTOCOL_VERSION
@@ -25,7 +26,6 @@ export type RunCommand = SessionIdentity &
     requestId: string
     connectionId: string
     operation: Operation
-    sessionLabel: string
     waitMs: number
   }
 
@@ -42,7 +42,6 @@ const RUN_KEYS = [
   'operation',
   'mode',
   'authentication',
-  'sessionLabel',
   'waitMs',
 ] as const
 
@@ -75,8 +74,9 @@ const text = (
 
 /**
  * Runtime validation precedes routing. Unknown fields are rejected, including
- * URL overrides; imported or page-supplied commands cannot select arbitrary
- * endpoints. Encoded argument objects retain their own application data fields.
+ * URL overrides and isolated-connection modes; imported or page-supplied
+ * commands cannot select arbitrary endpoints. Encoded argument objects retain
+ * their own application data fields.
  */
 export const parseCommand = (input: unknown): PlaygroundCommand => {
   validateValue(input)
@@ -122,15 +122,7 @@ export const parseCommand = (input: unknown): PlaygroundCommand => {
   if (!Array.isArray(operation.parameters)) {
     throw new TypeError('Operation parameters must be an encoded EJSON array.')
   }
-  let context: ExecutionContext
-  if (value.mode === 'application' && value.authentication === 'current') {
-    context = { mode: 'application', authentication: 'current' }
-  } else if (
-    value.mode === 'isolated' &&
-    (value.authentication === 'anonymous' || value.authentication === 'reuse')
-  ) {
-    context = { mode: 'isolated', authentication: value.authentication }
-  } else {
+  if (value.mode !== 'application' || value.authentication !== 'current') {
     throw new TypeError('Authentication does not match the execution mode.')
   }
   if (
@@ -144,7 +136,8 @@ export const parseCommand = (input: unknown): PlaygroundCommand => {
 
   return {
     ...identity,
-    ...context,
+    mode: 'application',
+    authentication: 'current',
     kind: 'run',
     requestId: text(value.requestId, 'request ID'),
     connectionId: text(value.connectionId, 'connection ID'),
@@ -153,7 +146,6 @@ export const parseCommand = (input: unknown): PlaygroundCommand => {
       name: text(operation.name, 'operation name', 256),
       parameters: operation.parameters,
     },
-    sessionLabel: text(value.sessionLabel, 'session label', 120),
     waitMs: value.waitMs,
   }
 }

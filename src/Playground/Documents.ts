@@ -1,4 +1,4 @@
-import type { EvidenceSnapshot } from './Evidence'
+import type { EvidenceSnapshot } from './RunRecord'
 import { PLAYGROUND_LIMITS } from './Limits'
 import { serializedBytes, validateValue, type EncodedValue } from './Values'
 

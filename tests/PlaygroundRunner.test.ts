@@ -13,17 +13,15 @@ const identity = {
   panelSessionId: 'panel',
   pageEpoch: 'page',
 }
-const command = (id = 'run', isolated = false): RunCommand => ({
+const command = (id = 'run'): RunCommand => ({
   ...identity,
   kind: 'run',
   requestId: id,
   connectionId: 'connection',
   operation: { kind: 'method', name: 'echo', parameters: [] },
-  sessionLabel: 'A',
   waitMs: 1000,
-  ...(isolated
-    ? { mode: 'isolated' as const, authentication: 'anonymous' as const }
-    : { mode: 'application' as const, authentication: 'current' as const }),
+  mode: 'application',
+  authentication: 'current',
 })
 const setup = () => {
   const events: RunnerEvent[] = []
@@ -96,11 +94,9 @@ const setup = () => {
       }
     },
   })
-  const openIsolated = vi.fn(async () => target)
   const runner = new PlaygroundRunner({
     pageEpoch: 'page',
     resolveTarget: () => target,
-    openIsolated,
     codec: { decode: value => value, encode: () => null },
     nonreactive: action => action(),
     emit: event => events.push(event),
@@ -109,7 +105,7 @@ const setup = () => {
   const receive = (frame: unknown) => {
     for (const callback of callbacks.message!) callback(JSON.stringify(frame))
   }
-  return { runner, events, target, receive, callbacks, openIsolated, stop }
+  return { runner, events, target, receive, callbacks, stop }
 }
 afterEach(() => {
   vi.useRealTimers()
@@ -170,26 +166,6 @@ describe('playground runner', () => {
     expect(final?.kind === 'run' && final.record.finished).toBe(true)
     fixture.runner.dispose()
     expect(fixture.callbacks.message).toHaveLength(0)
-  })
-  it('aborts setup, disposes a late isolated target, and never invokes it', async () => {
-    vi.useFakeTimers()
-    const fixture = setup()
-    let resolve: ((target: ExecutionTarget) => void) | undefined
-    fixture.openIsolated.mockImplementation(
-      () =>
-        new Promise<ExecutionTarget>(done => {
-          resolve = done
-        }),
-    )
-    const dispose = vi.fn()
-    fixture.runner.handle(command('isolated', true))
-    vi.advanceTimersByTime(1000)
-    resolve?.({ ...fixture.target, dispose })
-    await Promise.resolve()
-    await Promise.resolve()
-    expect(dispose).toHaveBeenCalledOnce()
-    expect(fixture.target.connection.apply).not.toHaveBeenCalled()
-    fixture.runner.dispose()
   })
   it('retains readiness evidence after stopping a live publication', () => {
     const fixture = setup()
@@ -279,18 +255,6 @@ it('treats thrown source status as interruption and still expires owned leases',
   expect(JSON.stringify(fixture.events)).not.toContain('private-source-detail')
   const final = fixture.events.findLast(event => event.kind === 'run')
   expect(final?.kind === 'run' && final.record.phase).toBe('interrupted')
-  fixture.runner.dispose()
-})
-it('publishes a failed run if opening an isolated target throws synchronously', () => {
-  const fixture = setup()
-  fixture.openIsolated.mockImplementation(() => {
-    throw new Error('private-setup-detail')
-  })
-  fixture.runner.handle(command('isolated', true))
-  const final = fixture.events.findLast(event => event.kind === 'run')
-  expect(final?.kind === 'run' && final.record.finished).toBe(true)
-  expect(final?.kind === 'run' && final.record.phase).toBe('local-error')
-  expect(JSON.stringify(fixture.events)).not.toContain('private-setup-detail')
   fixture.runner.dispose()
 })
 

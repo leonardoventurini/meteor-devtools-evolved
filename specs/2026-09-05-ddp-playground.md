@@ -1,5 +1,10 @@
 # DDP Playground: complete rollout
 
+> **Superseded by** [Feature Simplification and Lean DDP Playground](2026-12-08-feature-simplification-and-lean-playground.md)
+> (the testing harness, saved records, matrices, expectations, comparisons,
+> transfer review, and isolated/authenticated connections were retired in favor
+> of a lean single-workspace application-connection Playground).
+
 **Date:** 2026-09-05<br>
 **Project:** `meteor-devtools-evolved`<br>
 **Project root:** `/Users/leonardo/Repositories/leonardoventurini/meteor-devtools-evolved`<br>

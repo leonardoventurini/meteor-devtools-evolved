@@ -3,7 +3,7 @@ import {
   PublicationDocuments,
   type DocumentSnapshot,
 } from '../../Playground/Documents'
-import type { EvidenceSnapshot } from '../../Playground/Evidence'
+import type { EvidenceSnapshot } from '../../Playground/RunRecord'
 import {
   serializedBytes,
   validateValue,
@@ -62,13 +62,11 @@ interface Request {
   connection: PublicationConnection
   operation: Operation
   codec: MethodCodec
-  mode: 'shared' | 'isolated'
   nonreactive<T>(action: () => T): T
   baseline?: DocumentSnapshot
   emit(signal: PublicationSignal): void
   now?: () => number
   waitMs?: number
-  disposeConnection?(): void
 }
 const record = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -93,21 +91,19 @@ const noop = () => {}
 
 /**
  * Owns exactly the native subscription returned outside Tracker. Shared evidence
- * belongs to the connection, and isolated evidence may include ambient data.
- * Stopping disposes listeners and timers before touching the native handle so
- * synchronous unsubscribe traffic and late readiness cannot restart a probe.
+ * belongs to the selected application connection. Stopping disposes listeners
+ * and timers before touching the native handle so synchronous unsubscribe
+ * traffic and late readiness cannot restart a probe.
  */
 export const startPublication = ({
   connection,
   operation,
   codec,
-  mode,
   nonreactive,
   baseline,
   emit,
   now = Date.now,
   waitMs = PLAYGROUND_LIMITS.waitMs,
-  disposeConnection = noop,
 }: Request): PublicationHandle => {
   const documents = new PublicationDocuments(baseline)
   let outcome: EvidenceSnapshot['outcome'] = 'pending'
@@ -144,13 +140,6 @@ export const startPublication = ({
       if (subscriptionOwned) subscription?.stop()
     } catch {
       documents.incomplete('The native subscription stop operation failed.')
-    }
-    if (mode === 'isolated') {
-      try {
-        disposeConnection()
-      } catch {
-        documents.incomplete('Owned connection disposal failed.')
-      }
     }
     emit({
       kind: 'stopped',
@@ -264,7 +253,7 @@ export const startPublication = ({
       )
     )
       throw new Error(
-        'An inactive application subscription prevents safe shared ownership; use isolated mode.',
+        'An inactive application subscription prevents safe shared ownership.',
       )
     release = observeStream(connection._stream, {
       outbound: raw => {
@@ -363,9 +352,7 @@ export const startPublication = ({
       subscriptionId: subscription.subscriptionId,
       baseline: initial,
       caveat:
-        mode === 'isolated'
-          ? 'Ambient server publications may contribute; this is connection-level evidence.'
-          : 'Application subscriptions may overlap; this is connection-level evidence.',
+        'Application subscriptions may overlap; this is connection-level evidence.',
     })
     for (const frame of pendingFrames) processRaw(frame)
     pendingFrames.length = 0

@@ -13,7 +13,6 @@ const run = (requestId = 'request-1'): RunCommand => ({
   operation: { kind: 'method', name: 'fixture.echo', parameters: [1] },
   mode: 'application',
   authentication: 'current',
-  sessionLabel: 'Account A',
   waitMs: PLAYGROUND_LIMITS.waitMs,
 })
 
@@ -55,7 +54,10 @@ describe('playground command validation', () => {
     { waitMs: 0 },
     { waitMs: 60_001 },
     { mode: 'isolated', authentication: 'current' },
+    { mode: 'isolated', authentication: 'anonymous' },
+    { mode: 'isolated', authentication: 'reuse' },
     { mode: 'application', authentication: 'reuse' },
+    { sessionLabel: 'Account A' },
     { operation: { kind: 'method', name: 'echo', parameters: {} } },
     { operation: { kind: 'script', name: 'echo', parameters: [] } },
   ])('rejects invalid or privileged input %j', change => {

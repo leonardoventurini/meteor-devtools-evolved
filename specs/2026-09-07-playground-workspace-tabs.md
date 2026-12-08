@@ -1,5 +1,7 @@
 # Playground workspace tabs
 
+> **Superseded by** [Feature Simplification and Lean DDP Playground](2026-12-08-feature-simplification-and-lean-playground.md).
+
 ## Problem, evidence, and agreed outcome
 
 The Playground stacks seven sections in one scroll area. Its full editor and

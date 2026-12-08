@@ -4,7 +4,6 @@ import {
   type SessionIdentity,
 } from '../../Playground/Commands'
 import type { DocumentSnapshot } from '../../Playground/Documents'
-import type { EvidenceSnapshot } from '../../Playground/Evidence'
 import { PLAYGROUND_LIMITS } from '../../Playground/Limits'
 import {
   createMethodRun,
@@ -13,6 +12,7 @@ import {
 } from '../../Playground/MethodRun'
 import type {
   AuthenticationObservation,
+  EvidenceSnapshot,
   RunRecord,
   RunnerEvent,
 } from '../../Playground/RunRecord'
@@ -39,16 +39,10 @@ export interface ExecutionTarget {
   authentication: AuthenticationObservation
   baseline?: DocumentSnapshot
   sourceCurrent?(): boolean
-  dispose?(): void
 }
 export interface RunnerDependencies {
   pageEpoch: string
   resolveTarget(connectionId: string): ExecutionTarget | undefined
-  openIsolated(
-    source: ExecutionTarget,
-    command: RunCommand,
-    signal: AbortSignal,
-  ): Promise<ExecutionTarget>
   codec: MethodCodec
   nonreactive<T>(action: () => T): T
   emit(event: RunnerEvent): void
@@ -224,7 +218,7 @@ export class PlaygroundRunner {
         sequence: this.sequence,
         startedAt,
         updatedAt: startedAt,
-        phase: command.mode === 'isolated' ? 'connecting' : 'queued',
+        phase: 'queued',
         finished: false,
         endpointLabel: source.endpointLabel,
         authentication: structuredClone(source.authentication),
@@ -243,40 +237,7 @@ export class PlaygroundRunner {
       command.waitMs,
     )
     this.publish(entry)
-    if (command.mode === 'application') {
-      this.execute(entry, source)
-      return
-    }
-    let opening: Promise<ExecutionTarget>
-    try {
-      opening = this.dependencies.openIsolated(
-        source,
-        command,
-        entry.controller.signal,
-      )
-    } catch {
-      this.fail(entry, 'Isolated connection setup or authentication failed.')
-      return
-    }
-    void opening
-      .then(target => {
-        if (
-          entry.record.finished ||
-          this.disposed ||
-          entry.controller.signal.aborted
-        ) {
-          target.dispose?.()
-          return
-        }
-        this.execute(entry, target)
-      })
-      .catch(() => {
-        if (!entry.record.finished)
-          this.fail(
-            entry,
-            'Isolated connection setup or authentication failed.',
-          )
-      })
+    this.execute(entry, source)
   }
   private execute(entry: Entry, target: ExecutionTarget): void {
     entry.target = target
@@ -312,13 +273,11 @@ export class PlaygroundRunner {
           connection: target.connection,
           operation: command.operation,
           codec: this.dependencies.codec,
-          mode: command.mode === 'isolated' ? 'isolated' : 'shared',
           baseline: target.baseline,
           nonreactive: this.dependencies.nonreactive,
           waitMs: remaining,
           now: this.now,
           emit: signal => this.publicationSignal(entry, signal),
-          disposeConnection: () => this.disposeTarget(entry),
         })
         if (entry.disposed) publication.stopObserving()
         else entry.publication = publication
@@ -351,7 +310,6 @@ export class PlaygroundRunner {
       entry.record.reasons.push(method.message)
     if (entry.record.finished) {
       clearTimeout(entry.waitTimer)
-      if (entry.record.request.mode === 'isolated') this.disposeTarget(entry)
       if (!entry.releaseTimer)
         entry.releaseTimer = setTimeout(
           () => this.release(entry),
@@ -391,7 +349,6 @@ export class PlaygroundRunner {
         }
         entry.record.phase = phases[signal.reason] ?? 'stopped'
         clearTimeout(entry.waitTimer)
-        this.disposeTarget(entry)
       }
     }
     this.publish(entry)
@@ -417,7 +374,6 @@ export class PlaygroundRunner {
       } as const
       entry.record.phase = phases[kind]
       entry.record.evidence.outcome = 'unknown'
-      this.disposeTarget(entry)
       this.publish(entry)
     }
   }
@@ -426,17 +382,6 @@ export class PlaygroundRunner {
     this.stop(entry, 'stop')
     entry.record.phase = 'local-error'
     this.publish(entry)
-  }
-  private disposeTarget(entry: Entry): void {
-    if (entry.record.request.mode !== 'isolated' || !entry.target?.dispose)
-      return
-    const dispose = entry.target.dispose
-    entry.target = undefined
-    try {
-      dispose()
-    } catch {
-      entry.record.reasons.push('Owned connection cleanup failed.')
-    }
   }
   private release(entry: Entry): void {
     if (entry.disposed) return
@@ -448,7 +393,6 @@ export class PlaygroundRunner {
     entry.method = undefined
     entry.publication?.stopObserving()
     entry.publication = undefined
-    this.disposeTarget(entry)
   }
   private publish(entry: Entry): void {
     entry.record.updatedAt = this.now()

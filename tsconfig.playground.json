@@ -9,7 +9,6 @@
   "include": [
     "src/index.d.ts",
     "src/Playground/**/*.ts",
-    "src/Database/PlaygroundDatabase.ts",
     "tests/Playground*.test.ts"
   ]
 }

@@ -6,6 +6,24 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- Simplified DDP Playground into a single workspace focused on composing methods
+  and publication probes, running against the selected application connection,
+  browsing observed endpoints, and inspecting response and baseline evidence.
+
+### Removed
+
+- Removed the Playground testing harness, including declarative expectations,
+  parameter matrices and sequential scheduling, IndexedDB case and snapshot
+  persistence, structured comparisons, transfer redaction and import/export, and
+  the separate Run and History tabs.
+- Removed isolated and Accounts-reused Playground connections along with
+  owned-connection tracking.
+- Removed the unused Popup entrypoint, Help toolbar menu and drawer,
+  PartnersGrid component, bundled author portrait asset, and `@heroicons/react`
+  dependency.
+
 ## [2.0.0-beta.3]
 
 ### Changed

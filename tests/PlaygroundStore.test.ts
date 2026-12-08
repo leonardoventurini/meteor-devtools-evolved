@@ -22,45 +22,6 @@ const setup = () => {
   return { store, commands }
 }
 describe('playground panel lifecycle and drafts', () => {
-  it('switches workspace tabs without changing the draft, preview, or commands', () => {
-    const { store, commands } = setup()
-
-    store.selectConnection('default')
-    store.setField('name', 'echo')
-    store.setField('parametersText', '[1]')
-    store.previewMatrix()
-
-    const preview = JSON.stringify(store.matrixPreview)
-    const sent = commands.length
-
-    for (const tab of ['history', 'run'] as const) {
-      store.selectTab(tab)
-      expect(store.activeTab).toBe(tab)
-      expect(store.name).toBe('echo')
-      expect(store.parametersText).toBe('[1]')
-      expect(JSON.stringify(store.matrixPreview)).toBe(preview)
-      expect(commands).toHaveLength(sent)
-    }
-    store.dispose()
-  })
-  it('routes explicit draft, run inspection, and comparison actions to their tabs', () => {
-    const { store } = setup()
-
-    store.selectTab('history')
-    store.openDraft(
-      { kind: 'method', name: 'echo', parameters: [] },
-      'default',
-      'page',
-    )
-    expect(store.activeTab).toBe('run')
-    store.selectTab('history')
-    store.setField('selectedRunId', 'inspected-run')
-    expect(store.activeTab).toBe('run')
-    store.selectTab('run')
-    store.setField('comparisonLeft', 'snapshot')
-    expect(store.activeTab).toBe('history')
-    store.dispose()
-  })
   it('opens an explicit session and renews until disposed', () => {
     vi.useFakeTimers()
     const { store, commands } = setup()
@@ -208,13 +169,10 @@ describe('request editor observed endpoint suggestions', () => {
     observe(store, 'records.read', [1])
     observe(store, 'records.read', latest)
     observe(store, 'records.read', ['x'.repeat(CATALOG_SAMPLE_BYTES)])
-    store.setField('mode', 'isolated')
-    store.setField('isolatedAuthentication', 'reuse')
 
     expect(store.selectCatalogEndpoint('records.read')).toBe(true)
     expect(store.name).toBe('records.read')
     expect(JSON.parse(store.parametersText)).toEqual(latest)
-    expect(store.context).toEqual({ mode: 'isolated', authentication: 'reuse' })
     expect(commands.filter(command => command.kind === 'run')).toEqual([])
     store.dispose()
   })
@@ -282,8 +240,6 @@ describe('request editor observed endpoint suggestions', () => {
 import type { RunCommand } from '../src/Playground/Commands'
 import type { RunRecord } from '../src/Playground/RunRecord'
 import { createMethodRun } from '../src/Playground/MethodRun'
-import type { PlaygroundStorage } from '../src/Stores/Panel/PlaygroundStore'
-import type { SavedCase, SavedSnapshot } from '../src/Playground/Records'
 const recordFor = (request: RunCommand, sequence = 1): RunRecord => ({
   request,
   sequence,
@@ -314,36 +270,6 @@ const runCommand = (commands: PlaygroundCommand[]): RunCommand => {
   const request = commands.at(-1)
   if (request?.kind !== 'run') throw new Error('Expected run.')
   return request
-}
-const memoryStorage = (): PlaygroundStorage => {
-  const cases: SavedCase[] = [],
-    snapshots: SavedSnapshot[] = []
-  return {
-    saveCase: async record => {
-      const previous = cases.findIndex(item => item.id === record.id)
-      if (previous !== -1) cases.splice(previous, 1)
-      cases.push(structuredClone(record))
-      return structuredClone(record)
-    },
-    saveSnapshot: async record => {
-      snapshots.push(structuredClone(record))
-      return structuredClone(record)
-    },
-    readCases: async () => ({ records: structuredClone(cases), errors: [] }),
-    readSnapshots: async () => ({
-      records: structuredClone(snapshots),
-      errors: [],
-    }),
-    deleteCase: async id => {
-      const index = cases.findIndex(item => item.id === id)
-      if (index !== -1) cases.splice(index, 1)
-    },
-    deleteSnapshot: async id => {
-      const index = snapshots.findIndex(item => item.id === id)
-      if (index !== -1) snapshots.splice(index, 1)
-    },
-    importReviewed: vi.fn(async file => file),
-  }
 }
 describe('playground run evidence and orchestration', () => {
   it('correlates updates, rejects malformed evidence, and preserves late evidence', () => {
@@ -386,94 +312,6 @@ describe('playground run evidence and orchestration', () => {
     expect(() => store.run()).not.toThrow()
     store.dispose()
   })
-  it('waits for publication cleanup and evaluates retained readiness before dispatching the next variant', async () => {
-    vi.useFakeTimers()
-    const { store, commands } = setup()
-    store.openDraft(
-      { kind: 'subscription', name: 'items', parameters: [1] },
-      'default',
-      'page',
-    )
-    store.setField(
-      'matrixText',
-      JSON.stringify({
-        includeBaseline: true,
-        changes: [{ path: '/0', candidates: [{ kind: 'null' }] }],
-      }),
-    )
-    store.setField(
-      'expectationsText',
-      JSON.stringify([
-        {
-          kind: 'document-count',
-          collection: 'items',
-          boundary: 'readiness',
-          min: 1,
-        },
-      ]),
-    )
-    store.previewMatrix()
-    const running = store.startMatrix()
-    const record = recordFor(runCommand(commands))
-    delete record.method
-    record.phase = 'ready'
-    record.finished = false
-    record.readiness = {
-      data: { documents: { items: { id: { value: 1 } } } },
-      outcome: 'success',
-      completePaths: ['/documents'],
-      redactedPaths: [],
-      truncated: false,
-      documentBaseline: 'known',
-      boundary: 'readiness',
-    }
-    record.evidence = record.readiness
-    store.handleEvent({ kind: 'run', record })
-    expect(commands.at(-1)).toMatchObject({
-      kind: 'stop',
-      requestId: record.request.requestId,
-    })
-    await vi.advanceTimersByTimeAsync(1000)
-    expect(commands.filter(command => command.kind === 'run')).toHaveLength(1)
-    store.handleEvent({
-      kind: 'run',
-      record: {
-        ...record,
-        sequence: 2,
-        phase: 'stopped',
-        finished: true,
-        evidence: { ...record.evidence, boundary: 'manual' },
-      },
-    })
-    await vi.advanceTimersByTimeAsync(250)
-    expect(commands.filter(command => command.kind === 'run')).toHaveLength(2)
-    store.stopMatrix()
-    await running
-    expect(store.matrixProgress?.outcomes[0]?.status).toBe('success')
-    store.dispose()
-  })
-  it('interrupts queued matrix work on target changes and preserves the editor', async () => {
-    vi.useFakeTimers()
-    const { store, commands } = setup()
-    store.setField('name', 'echo')
-    store.setField('parametersText', '[1]')
-    store.setField(
-      'matrixText',
-      JSON.stringify({
-        includeBaseline: true,
-        changes: [{ path: '/0', candidates: [{ kind: 'null' }] }],
-      }),
-    )
-    store.previewMatrix()
-    const running = store.startMatrix()
-    store.selectConnection('second')
-    await running
-    await vi.advanceTimersByTimeAsync(1000)
-    expect(commands.filter(command => command.kind === 'run')).toHaveLength(1)
-    expect(store.matrixPreview).toHaveLength(0)
-    expect(store.parametersText).toBe('[1]')
-    store.dispose()
-  })
   it('evicts finished history to the configured run count', () => {
     const { store, commands } = setup()
     store.setField('name', 'echo')
@@ -485,148 +323,6 @@ describe('playground run evidence and orchestration', () => {
       })
     }
     expect(store.runs).toHaveLength(100)
-    store.dispose()
-  })
-})
-describe('reviewed saved playground workflows', () => {
-  it('preserves immutable saved evidence and ties case revision to invocation time', async () => {
-    const storage = memoryStorage()
-    const commands: PlaygroundCommand[] = []
-    const store = new PlaygroundStore(storage)
-    store.connect(command => commands.push(command))
-    store.setConnections([{ id: 'default', displayName: 'Default' }])
-    store.handleEvent({ kind: 'hello', pageEpoch: 'page' })
-    store.handleEvent({
-      kind: 'session',
-      pageEpoch: 'page',
-      panelSessionId: store.panelSessionId,
-    })
-    store.setField('name', 'echo')
-    store.setField('title', 'First case')
-    await store.saveCase()
-    expect(store.cases).toHaveLength(0)
-    expect(store.transferKind).toBe('case')
-    await store.confirmTransfer()
-    store.run()
-    const record = recordFor(runCommand(commands))
-    store.handleEvent({ kind: 'run', record })
-    store.setField('title', 'Revised case')
-    await store.saveCase()
-    expect(store.cases[0]?.revision).toBe(1)
-    await store.confirmTransfer()
-    store.previewSnapshot()
-    expect(store.snapshots).toHaveLength(0)
-    expect(store.transferPreview?.snapshots[0]?.caseRevision).toBe(1)
-    await store.confirmTransfer()
-    expect(store.snapshots).toHaveLength(1)
-    expect(() =>
-      store.previewExport(
-        store.cases.map(item => item.id),
-        store.snapshots.map(item => item.id),
-      ),
-    ).not.toThrow()
-    expect(store.transferPreview?.cases).toHaveLength(1)
-    expect(store.transferPreview?.snapshots).toHaveLength(1)
-    store.cancelTransfer()
-    store.handleEvent({
-      kind: 'run',
-      record: {
-        ...record,
-        sequence: 2,
-        evidence: { ...record.evidence, data: { result: 'later' } },
-      },
-    })
-    expect(store.snapshots[0]?.evidence.data.result).toEqual([])
-    store.dispose()
-  })
-  it('compares live run evidence without passing MobX objects across validation boundaries', () => {
-    const { store, commands } = setup()
-    store.setField('name', 'echo')
-    store.run()
-    const first = recordFor(runCommand(commands))
-    store.handleEvent({ kind: 'run', record: first })
-    store.setField('parametersText', '[2]')
-    store.run()
-    const second = recordFor(runCommand(commands))
-    store.handleEvent({ kind: 'run', record: second })
-    store.setField('comparisonLeft', first.request.requestId)
-    store.setField('comparisonRight', second.request.requestId)
-    expect(store.comparison?.status).toBe('different')
-    store.dispose()
-  })
-  it('blocks masked positional placeholders until replacements are explicitly reviewed', async () => {
-    const store = new PlaygroundStore(memoryStorage())
-    const send = vi.fn()
-    store.connect(send)
-    store.setConnections([{ id: 'default', displayName: 'Default' }])
-    store.handleEvent({ kind: 'hello', pageEpoch: 'page' })
-    store.handleEvent({
-      kind: 'session',
-      pageEpoch: 'page',
-      panelSessionId: store.panelSessionId,
-    })
-    store.setField('name', 'echo')
-    store.setField('parametersText', '["sensitive", 1]')
-    store.saveCase()
-    const id = store.transferPreview!.cases[0]!.id
-    store.setField(
-      'transferMasksText',
-      JSON.stringify({ [id]: ['/operation/parameters/0'] }),
-    )
-    store.applyMasks()
-    await store.confirmTransfer()
-    store.loadCase(id)
-    store.selectConnection('default')
-    expect(store.parametersText).toContain('null')
-    expect(() => store.run()).toThrow(/masked/i)
-    store.setField('parametersText', '[null, 2]')
-    expect(() => store.run()).toThrow(/masked/i)
-    store.setField('parametersText', '[]')
-    expect(() => store.resolveRequestMasks()).toThrow()
-    expect(store.unresolvedRequestMasks).toHaveLength(1)
-    store.setField('parametersText', '[null, 2]')
-    store.resolveRequestMasks()
-    expect(() => store.run()).not.toThrow()
-    store.saveCase()
-    expect(store.transferPreview?.cases[0]?.redactedPaths).not.toContain(
-      '/operation/parameters/0',
-    )
-    store.dispose()
-  })
-  it('requires edited masks to be applied to the visible preview before confirmation', async () => {
-    const store = new PlaygroundStore(memoryStorage())
-    store.previewImport(
-      JSON.stringify({
-        format: 'meteor-devtools-playground',
-        version: 1,
-        exportedAt: 1,
-        cases: [],
-        snapshots: [],
-      }),
-    )
-    store.setField('transferMasksText', '{ }')
-    await expect(store.confirmTransfer()).rejects.toThrow(/Apply masks/)
-    store.applyMasks()
-    await expect(store.confirmTransfer()).resolves.toBeUndefined()
-    store.dispose()
-  })
-  it('only imports after reviewing and confirming, and never executes imported records', async () => {
-    const storage = memoryStorage()
-    const store = new PlaygroundStore(storage)
-    const send = vi.fn()
-    store.connect(send)
-    const file = {
-      format: 'meteor-devtools-playground',
-      version: 1,
-      exportedAt: 1,
-      cases: [],
-      snapshots: [],
-    }
-    store.previewImport(JSON.stringify(file))
-    expect(storage.importReviewed).not.toHaveBeenCalled()
-    await store.confirmTransfer()
-    expect(storage.importReviewed).toHaveBeenCalledOnce()
-    expect(send).not.toHaveBeenCalled()
     store.dispose()
   })
 })

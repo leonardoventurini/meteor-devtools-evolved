@@ -2,10 +2,7 @@ import { getMeteorConnections } from '../MeteorConnections'
 import { createNativeProvider } from './NativeProvider'
 import { playgroundPageEpoch } from './PageEpoch'
 import { PlaygroundRunner, type RunnerEvent } from './Runner'
-import {
-  resolveRuntimeCapabilities,
-  runtimeProperty,
-} from './RuntimeCapabilities'
+import { resolveRuntimeCapabilities } from './RuntimeCapabilities'
 
 interface PlaygroundBridge {
   register(
@@ -29,16 +26,6 @@ export const initializePlayground = (bridge: PlaygroundBridge): void => {
     const provider = createNativeProvider({
       registry: getMeteorConnections(),
       pageUrl: globalThis.location.href,
-      connect: (endpoint, options) => DDP.connect(endpoint, options),
-      accounts: () =>
-        runtimeProperty(globalThis, 'Accounts') ??
-        runtimeProperty(
-          runtimeProperty(
-            runtimeProperty(globalThis, 'Package'),
-            'accounts-base',
-          ),
-          'Accounts',
-        ),
     })
     runner = new PlaygroundRunner({
       ...capabilities,
