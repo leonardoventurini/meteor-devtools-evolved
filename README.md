@@ -17,6 +17,9 @@ Meteor Devtools Evolved is currently available for Google Chrome and Mozilla Fir
     <a href="LICENSE.md">
         <img src="https://img.shields.io/github/license/leonardoventurini/meteor-devtools-evolved" alt="MIT license" />
     </a>
+    <a href="https://bomshield.org/gh/leonardoventurini/meteor-devtools-evolved">
+        <img src="https://bomshield.org/api/badge/gh/leonardoventurini/meteor-devtools-evolved.svg" alt="BOMShield status" />
+    </a>
 </p>
 
 <p align="center" >
