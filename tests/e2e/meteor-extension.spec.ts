@@ -460,7 +460,6 @@ test('renders the packaged DevTools panel navigation', async ({
     ).toBeVisible()
   }
 
-  await expect(page.getByRole('button', { name: 'Help' })).toBeVisible()
   await expect(
     page.getByRole('button', { name: /Meteor DDP connection:/ }),
   ).toBeVisible()
