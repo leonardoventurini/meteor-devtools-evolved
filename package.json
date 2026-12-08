@@ -43,7 +43,6 @@
   "dependencies": {
     "@blueprintjs/core": "^6.18.0",
     "@blueprintjs/icons": "^6.13.0",
-    "@heroicons/react": "^2.2.0",
     "@types/chrome": "^0.2.7",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",

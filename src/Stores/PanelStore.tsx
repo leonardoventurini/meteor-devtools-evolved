@@ -31,7 +31,6 @@ export class PanelStoreConstructor {
   activeObject: ViewableObject = null
   activeStackTrace: StackTrace[] | null = null
 
-  isHelpDrawerVisible = false
   subscriptions: Record<string, IMeteorSubscription> = {}
 
   gitCommitHash?: string | null = null
@@ -52,7 +51,6 @@ export class PanelStoreConstructor {
       activeObjectTitle: observable,
       activeObject: observable,
       activeStackTrace: observableShallow,
-      isHelpDrawerVisible: observable,
       subscriptions: observable,
       gitCommitHash: observable,
       syncSubscriptions: action,
@@ -61,7 +59,6 @@ export class PanelStoreConstructor {
       setSelectedTabId: action,
       setActiveConnectionId: action,
       setConnections: action,
-      setHelpDrawerVisible: action,
       getSubscriptionById: action,
       setGitCommitHash: action,
     })
@@ -105,10 +102,6 @@ export class PanelStoreConstructor {
       this.activeConnectionId = connections[0]?.id ?? 'default'
       this.minimongoStore.setActiveConnectionId(this.activeConnectionId)
     }
-  }
-
-  setHelpDrawerVisible(isHelpDrawerVisible: boolean) {
-    this.isHelpDrawerVisible = isHelpDrawerVisible
   }
 
   getSubscriptionById(id: string) {

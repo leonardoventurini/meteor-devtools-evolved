@@ -11,7 +11,6 @@ import { Bridge } from '@/Bridge'
 import { PanelPage } from '@/Constants'
 import { Subscriptions } from '@/Pages/Panel/Subscriptions/Subscriptions'
 import { Performance } from '@/Pages/Panel/Performance/Performance'
-import { HelpDrawer } from './Panel/HelpDrawer'
 import { Playground } from './Panel/Playground/Playground'
 import { Settings } from './Panel/Settings/Settings'
 import { PanelLayout } from './Panel/PanelLayout'
@@ -33,11 +32,6 @@ const PanelObserverComponent: FunctionComponent = observer(() => {
       <DrawerStackTrace
         activeStackTrace={store.activeStackTrace}
         onClose={() => store.setActiveStackTrace(null)}
-      />
-
-      <HelpDrawer
-        isHelpDrawerVisible={store.isHelpDrawerVisible}
-        onClose={() => store.setHelpDrawerVisible(false)}
       />
 
       <Navigation />

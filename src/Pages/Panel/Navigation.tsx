@@ -72,15 +72,6 @@ export const Navigation: FunctionComponent = observer(() => {
       handler: () => openTab(`${GITHUB_REPOSITORY_URL}/issues`),
     },
     {
-      key: 'help',
-      icon: 'help',
-      content: 'Help',
-      shine: true,
-      handler: () => {
-        panelStore.setHelpDrawerVisible(true)
-      },
-    },
-    {
       key: 'reload',
       icon: 'refresh',
       content: 'Reload',
