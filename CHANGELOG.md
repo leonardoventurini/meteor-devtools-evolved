@@ -9,11 +9,13 @@ All notable changes to this project will be documented in this file.
 ### Changed
 
 - Replaced the Help drawer's author portrait with the JPEG asset.
+- Pinned GitHub Actions workflow references to full commit SHAs.
 
 ### Fixed
 
-- Updated vulnerable extension tooling and Meteor 3.5 fixture dependencies while
-  preserving the fixture's Rspack compatibility pins.
+- Remediated root extension, Meteor 3.5, and Meteor 2.16 fixture dependency
+  advisories while preserving Rspack compatibility pins and the Meteor 2
+  baseline.
 
 ## [2.0.0-beta.2]
 

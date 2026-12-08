@@ -110,10 +110,11 @@ yarn audit:devapp
 blocking CI when no patched upstream release exists.
 
 The Meteor 3.5 fixture keeps its Rspack pins and scopes security overrides to
-`@rspack/dev-server`'s Webpack dev server and SockJS's UUID dependency. UUID 11
-retains the CommonJS `v4()` API used by SockJS. Recheck these overrides when
-updating the parent packages, and run `yarn test:e2e` after fixture dependency
-changes to verify the adapter against the real Meteor runtime.
+`@rspack/dev-server`'s Webpack dev server and SockJS's UUID and
+`websocket-driver` dependencies. UUID 11 retains the CommonJS `v4()` API used
+by SockJS. Recheck these overrides when updating the parent packages, and run
+`yarn test:e2e` after fixture dependency changes to verify the adapter against
+the real Meteor runtime.
 
 The Playwright suite starts the real Meteor 3.5.1 and 2.16 fixtures and loads
 the production Chrome extension against each generation. It covers
